@@ -187,7 +187,8 @@ export interface OkResponse {
 	ok: boolean;
 }
 
-export type BackfillName = 'academic_data' | 'past_terms';
+export const BACKFILL_NAMES = ['past_terms', 'academic_data', 'transfer_credits'] as const;
+export type BackfillName = (typeof BACKFILL_NAMES)[number];
 export type BackfillState = Record<
 	BackfillName,
 	{ completed: boolean; completed_at: string | null }

@@ -5,7 +5,8 @@ import type { BackfillState } from '../types';
 function state(completed = false): BackfillState {
 	return {
 		academic_data: { completed, completed_at: completed ? '2026-10-23T12:00:00Z' : null },
-		past_terms: { completed: false, completed_at: null }
+		past_terms: { completed: false, completed_at: null },
+		transfer_credits: { completed: false, completed_at: null }
 	};
 }
 function setup(completed = false) {

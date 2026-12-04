@@ -14,11 +14,13 @@ function sessionWith(start = vi.fn(async () => true)) {
 	const api = {
 		getBackfills: vi.fn(async () => ({
 			past_terms: { completed: false, completed_at: null },
-			academic_data: { completed: false, completed_at: null }
+			academic_data: { completed: false, completed_at: null },
+			transfer_credits: { completed: false, completed_at: null }
 		})),
 		completeBackfill: vi.fn(async () => ({
 			past_terms: { completed: true, completed_at: '2026-10-23T12:00:00Z' },
-			academic_data: { completed: false, completed_at: null }
+			academic_data: { completed: false, completed_at: null },
+			transfer_credits: { completed: false, completed_at: null }
 		}))
 	};
 	const session = {
