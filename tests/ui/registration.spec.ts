@@ -233,6 +233,51 @@ test('registered courses and transfer credit show in progress, and registered se
 	await expect(page.getByRole('button', { name: /COMP 3450/ }).first()).toBeVisible();
 });
 
+test('a registered term starts from the registration, hides the builder and reviews only changes', async ({
+	extension
+}) => {
+	const { page } = extension;
+	await registration(extension, { registered: true, plans: { '202620': saved } });
+	await extension.open('registration');
+	await expect(
+		page.getByRole('heading', { name: "You're registered for Spring 2027" })
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Get started', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Rebuild schedule', exact: true })).toHaveCount(0);
+	await expect(page.getByText('1 course · 4 credits').first()).toBeVisible();
+	const course = page.getByRole('button', { name: /COMP 3450 · Operating Systems/ });
+	await expect(course).toContainText('Registered · Section 01');
+	await expect(page.getByText('Matches your registration')).toBeVisible();
+
+	await course.click();
+	await page.getByRole('radio', { name: /Section 02/ }).check();
+	await page.getByRole('button', { name: 'Done', exact: true }).click();
+	await expect(course).toContainText('New section · Section 02');
+	await expect(page.getByText('1 change from your registration')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Review', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Ready to make changes' })).toBeVisible();
+	const changes = page.getByRole('region', { name: 'Changes in LeopardWeb' });
+	await expect(changes.getByRole('listitem')).toHaveText([
+		/^20431\s*COMP 3450/,
+		/^20432\s*COMP 3450/
+	]);
+	await expect(changes.getByRole('heading', { name: 'Drop' })).toBeVisible();
+	await expect(changes.getByRole('heading', { name: 'Add' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Copy all', exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+
+	await page.reload();
+	await expect(course).toContainText('New section · Section 02');
+
+	await page.getByRole('button', { name: 'Plan Summer 2027', exact: true }).click();
+	await expect(page.getByRole('radio', { name: 'Summer 2027', exact: true })).toBeChecked();
+	await expect(
+		page.getByRole('heading', { name: "You're registered for Spring 2027" })
+	).toHaveCount(0);
+});
+
 test('progress shows the missed warning, the timeline, details, HSS and the minor', async ({
 	extension
 }) => {

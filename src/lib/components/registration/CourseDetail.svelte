@@ -37,7 +37,7 @@
 	}
 
 	onMount(() => {
-		if (plan.published && plan.catalog.loaded && !plan.lectures(code).length) void load();
+		if (plan.published && plan.catalog.loaded && !plan.hasAllSections(code)) void load();
 	});
 </script>
 

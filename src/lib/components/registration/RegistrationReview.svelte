@@ -29,6 +29,13 @@
 				.map((crn) => ({ code, crn, section: plan.section(crn) }));
 		})
 	);
+	const registered = $derived(plan.registered.length > 0);
+	const adds = $derived(
+		plan.changes.flatMap((change) => change.add.map((crn) => ({ code: change.code, crn })))
+	);
+	const drops = $derived(
+		plan.changes.flatMap((change) => change.drop.map((crn) => ({ code: change.code, crn })))
+	);
 	const stats = $derived([
 		{ l: 'Days on campus', v: totals ? dayRange : '—' },
 		{
@@ -75,7 +82,9 @@
 	<section class="gap-2 rounded-2xl bg-error-container text-on-error-container p-4 flex flex-col">
 		<div class="gap-2 flex items-center">
 			<Icon icon={iconWarn} size={20} />
-			<h2 class="m-0 text-base font-bold">Fix before registering</h2>
+			<h2 class="m-0 text-base font-bold">
+				{registered ? 'Fix before making changes' : 'Fix before registering'}
+			</h2>
 		</div>
 		<ul class="m-0 pl-5 text-sm">
 			{#each plan.issues as issue (issue.text)}<li>{issue.text}</li>{/each}
@@ -107,26 +116,83 @@
 	>
 		<Icon icon={iconOk} size={22} />
 		<div class="min-w-0">
-			<h2 class="m-0 text-base font-bold">Ready to register</h2>
-			<p class="m-0 text-xs">No conflicts, every lab chosen, prerequisites look met.</p>
+			<h2 class="m-0 text-base font-bold">
+				{!registered
+					? 'Ready to register'
+					: plan.changes.length
+						? 'Ready to make changes'
+						: 'No changes'}
+			</h2>
+			<p class="m-0 text-xs">
+				{registered && !plan.changes.length
+					? 'Your plan matches what you registered for.'
+					: 'No conflicts, every lab chosen, prerequisites look met.'}
+			</p>
 		</div>
+	</section>
+{/if}
+
+{#snippet changeList(title: string, entries: { code: string; crn: string }[], what: string)}
+	<div class="gap-1 flex flex-col">
+		<div class="gap-2 flex items-center justify-between">
+			<h4 class="m-0 text-sm font-semibold text-on-surface">{title}</h4>
+			<Button
+				variant="text"
+				iconType="left"
+				onclick={() => copy(entries.map((entry) => entry.crn).join(', '), what)}
+				><Icon icon={iconCopy} />Copy</Button
+			>
+		</div>
+		<ul class="m-0 p-0 list-none">
+			{#each entries as { code, crn } (crn)}
+				{@const section = plan.section(crn)}
+				<li class="row gap-x-3 py-2 grid items-start">
+					<span class="font-mono text-base font-bold text-on-surface">{crn}</span>
+					<span class="text-sm text-on-surface"
+						>{code} <span class="text-on-surface-variant">{label(section)}</span></span
+					>
+				</li>
+			{/each}
+		</ul>
+	</div>
+{/snippet}
+
+{#if registered && plan.changes.length}
+	<section
+		class="gap-3 rounded-2xl bg-surface-container-low p-4 flex flex-col"
+		aria-label="Changes in LeopardWeb"
+	>
+		<div>
+			<h3 class="m-0 text-sm font-bold text-on-surface">Changes in LeopardWeb</h3>
+			<p class="m-0 text-xs text-on-surface-variant">
+				You're already registered for {plan.termName}. Make these changes on the Register for
+				Classes page.
+			</p>
+		</div>
+		{#if drops.length}{@render changeList('Drop', drops, 'CRNs to drop')}{/if}
+		{#if adds.length}{@render changeList('Add', adds, 'CRNs to add')}{/if}
 	</section>
 {/if}
 
 <section class="receipt rounded-2xl bg-surface-container-lowest p-4 flex flex-col">
 	<div class="gap-2 pb-3 flex flex-wrap items-center justify-between">
 		<div class="min-w-0">
-			<h3 class="m-0 text-sm font-bold text-on-surface">{plan.termName}</h3>
+			<h3 class="m-0 text-sm font-bold text-on-surface">
+				{registered && plan.changes.length ? `${plan.termName} after changes` : plan.termName}
+			</h3>
 			<p class="m-0 text-xs text-on-surface-variant">
-				{rows.length} CRNs · {plan.credits} credits
+				{rows.length}
+				{rows.length === 1 ? 'CRN' : 'CRNs'} · {plan.credits} credits
 			</p>
 		</div>
-		<Button
-			variant="tonal"
-			iconType="left"
-			disabled={!rows.length}
-			onclick={() => copy(plan.crns.join(', '), 'CRNs')}><Icon icon={iconCopy} />Copy all</Button
-		>
+		{#if !registered}
+			<Button
+				variant="tonal"
+				iconType="left"
+				disabled={!rows.length}
+				onclick={() => copy(plan.crns.join(', '), 'CRNs')}><Icon icon={iconCopy} />Copy all</Button
+			>
+		{/if}
 	</div>
 	<ul class="m-0 p-0 list-none">
 		{#each rows as { code, crn, section } (crn)}

@@ -9,6 +9,7 @@
 	import { getRegistrationPlan } from '$lib/registration/plan.svelte';
 
 	const plan = getRegistrationPlan();
+	const later = $derived(plan.termOptions.find((option) => Number(option.uid) > Number(plan.term)));
 
 	function start() {
 		plan.resetFinder();
@@ -35,13 +36,33 @@
 		<SourceStatus sources={plan.published ? [plan.catalog] : []} label="Loading sections…">
 			<RegistrationReview onback={() => (plan.stage = 'plan')} />
 		</SourceStatus>
-	{:else if plan.step}
+	{:else if plan.step && !plan.registered.length}
 		<BuildQuestions onshow={show} />
 	{:else}
 		{#key plan.term}
 			<CourseList onschedule={() => void goto(resolve('/registration/schedule'))}>
 				{#snippet top()}
-					{#if !plan.added.length}
+					{#if plan.registered.length}
+						<section
+							class="gap-2 rounded-2xl bg-secondary-container text-on-secondary-container p-4 flex flex-col"
+						>
+							<h2 class="m-0 text-base font-bold">You're registered for {plan.termName}</h2>
+							<p class="m-0 text-sm">
+								Your schedule starts from the courses you registered for. You can swap a section,
+								add a course or drop one, and Review shows what to change in LeopardWeb.
+							</p>
+							{#if later}
+								<p class="m-0 text-sm">
+									To plan ahead, pick {later.name}. It counts these courses as passed.
+								</p>
+								<div class="flex justify-end">
+									<Button variant="tonal" onclick={() => (plan.term = later.uid)}
+										>Plan {later.name}</Button
+									>
+								</div>
+							{/if}
+						</section>
+					{:else if !plan.added.length}
 						<section
 							class="gap-2 rounded-2xl bg-primary-container text-on-primary-container p-4 flex flex-col"
 						>

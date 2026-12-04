@@ -70,6 +70,7 @@ export class TermSources {
 	readonly saved: Source<SavedRegistrationPlan | null>;
 	readonly catalog: Source<CatalogSection[]>;
 	extra = $state.raw<CatalogSection[]>([]);
+	complete = $state.raw<string[]>([]);
 
 	constructor(active: () => boolean, courses?: Source<NextTermCourses>) {
 		this.courses = courses ?? new Source(active);

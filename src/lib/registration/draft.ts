@@ -3,7 +3,7 @@ import type { PlanCourse } from './types';
 
 export const DRAFT_KEY = 'registrationDraft';
 
-export type TermDraft = { base: string | null; courses: PlanCourse[] };
+export type TermDraft = { base: string | null; courses: PlanCourse[]; registered?: string };
 export type Drafts = Record<string, TermDraft>;
 
 function course(value: unknown): value is PlanCourse {
@@ -27,6 +27,7 @@ function draft(value: unknown): value is TermDraft {
 	const entry = value as Record<string, unknown>;
 	return (
 		(entry.base === null || typeof entry.base === 'string') &&
+		(entry.registered === undefined || typeof entry.registered === 'string') &&
 		Array.isArray(entry.courses) &&
 		entry.courses.every(course)
 	);

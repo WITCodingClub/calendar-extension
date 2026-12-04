@@ -132,7 +132,12 @@ export class RegistrationPlan extends FinderState {
 		try {
 			const saved = await API.saveRegistrationPlan(term, {
 				courses,
-				preferences: { prefs: this.prefs, offMode: this.offMode, offDays: this.offDays }
+				preferences: {
+					prefs: this.prefs,
+					offMode: this.offMode,
+					offDays: this.offDays,
+					...this.registrationOf(term)
+				}
 			});
 			if (!this.active()) return false;
 			sources.saved.set(saved, () => API.getRegistrationPlan(term));

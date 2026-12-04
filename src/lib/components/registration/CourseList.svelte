@@ -65,10 +65,19 @@
 		window.scrollTo({ top: 0 });
 	}
 
+	const STANDING = { registered: 'Registered', changed: 'New section', new: 'New' };
+
 	function status(code: string) {
 		const issue = plan.issues.find((entry) => entry.code === code);
 		const lecture = plan.picks[code]?.lecture ? plan.section(plan.picks[code].lecture!) : undefined;
-		return { issue: issue?.text, lecture };
+		const standing = plan.standing(code);
+		const detail = [
+			standing ? STANDING[standing] : null,
+			lecture ? `Section ${lecture.section_number} · ${meetingSummary(lecture, military)}` : null
+		]
+			.filter(Boolean)
+			.join(' · ');
+		return { issue: issue?.text, detail };
 	}
 </script>
 
@@ -237,10 +246,7 @@
 					{@const state = status(code)}
 					{@render row(
 						`${code} · ${plan.option(code).title}`,
-						state.issue ??
-							(state.lecture
-								? `Section ${state.lecture.section_number} · ${meetingSummary(state.lecture, military)}`
-								: ''),
+						state.issue ?? state.detail,
 						state.issue ? 'error' : 'ok',
 						() => go({ name: 'course', code })
 					)}
@@ -289,5 +295,7 @@
 	<div>
 		<Button variant="text" onclick={() => go({ name: 'search' })}>Search all courses</Button>
 	</div>
-	{#if plan.added.length}<PlanBar onreview={() => (plan.stage = 'review')} />{/if}
+	{#if plan.added.length || plan.changes.length}<PlanBar
+			onreview={() => (plan.stage = 'review')}
+		/>{/if}
 {/if}

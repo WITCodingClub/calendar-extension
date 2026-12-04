@@ -5,6 +5,18 @@
 	let { action = 'Review', onreview }: { action?: string; onreview: () => void } = $props();
 	const plan = getRegistrationPlan();
 	const first = $derived(plan.issues[0]?.text);
+	const changed = $derived(plan.changes.length);
+	const status = $derived(
+		first
+			? `${first}${plan.issues.length > 1 ? ` (+${plan.issues.length - 1} more)` : ''}`
+			: plan.registered.length
+				? changed
+					? `${changed} ${changed === 1 ? 'change' : 'changes'} from your registration`
+					: 'Matches your registration'
+				: plan.added.length
+					? 'Ready to register'
+					: 'Add a course to start'
+	);
 </script>
 
 <div
@@ -16,12 +28,8 @@
 			{plan.added.length === 1 ? 'course' : 'courses'} · {plan.credits} credits</span
 		>
 		<span class="text-xs truncate" class:text-error={first} class:text-on-surface-variant={!first}
-			>{first
-				? `${first}${plan.issues.length > 1 ? ` (+${plan.issues.length - 1} more)` : ''}`
-				: plan.added.length
-					? 'Ready to register'
-					: 'Add a course to start'}</span
+			>{status}</span
 		>
 	</div>
-	<Button disabled={!plan.added.length} onclick={onreview}>{action}</Button>
+	<Button disabled={!plan.added.length && !changed} onclick={onreview}>{action}</Button>
 </div>

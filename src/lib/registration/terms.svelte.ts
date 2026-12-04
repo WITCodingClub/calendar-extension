@@ -186,7 +186,10 @@ export class TermData {
 		);
 		void sources.catalog.load(
 			() => sectionsOfCodes(uid, codes),
-			() => this.catalogLoaded(uid)
+			() => {
+				sources.complete = unique([...sources.complete, ...codes]);
+				this.catalogLoaded(uid);
+			}
 		);
 	}
 
@@ -227,7 +230,13 @@ export class TermData {
 		const sources = this.sources[uid];
 		if (!sources || !subject || !number) return;
 		const found = await allSections({ term_uid: uid, subject, course_number: [number] });
-		if (this.active()) sources.addSections(found.filter((section) => codeOf(section) === code));
+		if (!this.active()) return;
+		sources.addSections(found.filter((section) => codeOf(section) === code));
+		sources.complete = unique([...sources.complete, code]);
+	}
+
+	hasAllSections(code: string) {
+		return this.current.complete.includes(code);
 	}
 
 	registeredIn(uid: string): RegisteredCourse[] {

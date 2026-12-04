@@ -59,8 +59,11 @@
 			<p class="m-0 text-sm text-on-surface-variant text-center">
 				Your schedule shows up here once you add courses.
 			</p>
-			<Button variant="tonal" onclick={build}>Build my schedule</Button>
+			{#if !plan.registered.length}
+				<Button variant="tonal" onclick={build}>Build my schedule</Button>
+			{/if}
 		</section>
+		{#if plan.changes.length}<PlanBar onreview={review} />{/if}
 	{:else}
 		<ScheduleView />
 		<PlanBar onreview={review} />

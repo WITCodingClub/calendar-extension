@@ -1,3 +1,10 @@
+import {
+	changesFrom,
+	fitsRegistration,
+	registrationKey,
+	standingOf,
+	type Standing
+} from './changes';
 import { readDrafts, writeDrafts, type Drafts } from './draft';
 import {
 	codeOf,
@@ -31,6 +38,8 @@ export class PlanData extends TermData {
 	#restored: string[] = [];
 
 	savedAt = $derived(this.byTerm[this.term]?.savedAt ?? null);
+	registered = $derived(this.registeredIn(this.term));
+	changes = $derived(changesFrom(this.registered, this.planCourses(this.term)));
 
 	get added() {
 		return (this.byTerm[this.term] ?? EMPTY).added;
@@ -105,10 +114,11 @@ export class PlanData extends TermData {
 		const saved = sources.saved.data ?? null;
 		const base = saved?.updated_at ?? null;
 		const draft = this.#draftCache[uid];
+		const registered = this.registeredIn(uid);
 		if (this.byTerm[uid]?.dirty) this.#update(uid, { base });
-		else if (draft && draft.base === base) {
+		else if (draft && draft.base === base && fitsRegistration(registered, draft.registered)) {
 			this.#update(uid, { ...picksFrom(draft.courses), savedAt: null, base, dirty: true });
-		} else if (saved) {
+		} else if (saved && fitsRegistration(registered, saved.preferences.registered)) {
 			const name =
 				saved.term.name ?? this.termOptions.find((term) => term.uid === uid)?.name ?? uid;
 			const { courses, dropped } = withoutUnavailable(saved, name);
@@ -172,7 +182,13 @@ export class PlanData extends TermData {
 	#saveDrafts() {
 		const entries = Object.entries(this.byTerm).map(([uid, picks]) => ({
 			uid,
-			draft: picks.dirty ? { base: picks.base, courses: this.planCourses(uid) } : null
+			draft: picks.dirty
+				? {
+						base: picks.base,
+						courses: this.planCourses(uid),
+						...this.registrationOf(uid)
+					}
+				: null
 		}));
 		void this.#drafts.then(() => {
 			if (!this.active()) return;
@@ -184,6 +200,16 @@ export class PlanData extends TermData {
 			this.#draftCache = drafts;
 			return writeDrafts(drafts);
 		});
+	}
+
+	registrationOf(uid = this.term): { registered?: string } {
+		const registered = this.registeredIn(uid);
+		return registered.length ? { registered: registrationKey(registered) } : {};
+	}
+
+	standing(code: string): Standing | null {
+		if (!this.registered.length) return null;
+		return standingOf(code, this.registered, this.changes);
 	}
 
 	edited(uid = this.term) {
