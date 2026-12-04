@@ -12,11 +12,10 @@ export class RegistrationPlan extends FinderState {
 	stage = $state<'plan' | 'review'>('plan');
 	saving = $state(false);
 	saveError = $state('');
-	readonly transferCredits = new TransferCredits(
-		this.active,
-		() => this.#creditsChanged(),
-		this.session.backfills
-	);
+	readonly transferCredits = new TransferCredits(this.active, () => this.#creditsChanged(), {
+		backfills: this.session.backfills,
+		terms: () => this.session.loadTerms()
+	});
 
 	issues = $derived.by(() => {
 		const list: Issue[] = [];

@@ -1,4 +1,4 @@
-import type { BackfillName, BackfillState } from '../types';
+import { BACKFILL_NAMES, type BackfillName, type BackfillState } from '../types';
 
 type BackfillApi = {
 	getBackfills(): Promise<BackfillState>;
@@ -58,7 +58,7 @@ export class Backfills {
 			if (!result?.complete || !this.active()) return result;
 			const updated = await this.api.completeBackfill(name);
 			if (this.active()) {
-				for (const key of ['academic_data', 'past_terms'] as const) {
+				for (const key of BACKFILL_NAMES) {
 					if (this.#state?.[key].completed && !updated[key].completed)
 						updated[key] = this.#state[key];
 				}

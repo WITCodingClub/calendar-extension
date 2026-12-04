@@ -187,11 +187,12 @@ export interface OkResponse {
 	ok: boolean;
 }
 
-export type BackfillName = 'academic_data' | 'past_terms';
-export type BackfillEntry = { completed: boolean; completed_at: string | null };
-export type BackfillState = Record<BackfillName, BackfillEntry> & {
-	transfer_credits?: BackfillEntry;
-};
+export const BACKFILL_NAMES = ['past_terms', 'academic_data', 'transfer_credits'] as const;
+export type BackfillName = (typeof BACKFILL_NAMES)[number];
+export type BackfillState = Record<
+	BackfillName,
+	{ completed: boolean; completed_at: string | null }
+>;
 
 export interface FriendScheduleEntry {
 	friend_id: string;

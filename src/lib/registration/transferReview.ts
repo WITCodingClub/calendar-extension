@@ -1,26 +1,27 @@
+import { environmentKey, localArea } from './storage';
+
 export const REVIEW_KEY = 'transferCreditReview';
 
-export type TransferReview = { confirmed: string | null; checkedAt: number | null };
+export type TransferReview = {
+	confirmed: string | null;
+	confirmedAt: number | null;
+	checkedAt: number | null;
+};
 
-const EMPTY: TransferReview = { confirmed: null, checkedAt: null };
-
-function storage(): chrome.storage.StorageArea | undefined {
-	try {
-		return typeof chrome === 'undefined' ? undefined : chrome.storage?.local;
-	} catch {
-		return undefined;
-	}
-}
+const EMPTY: TransferReview = { confirmed: null, confirmedAt: null, checkedAt: null };
 
 export async function readReview(): Promise<TransferReview> {
 	try {
-		const stored = (await storage()?.get(REVIEW_KEY))?.[REVIEW_KEY] as
-			| Record<string, unknown>
-			| undefined;
+		const area = localArea();
+		if (!area) return EMPTY;
+		const { key } = await environmentKey(REVIEW_KEY);
+		const stored = (await area.get(key))[key] as Record<string, unknown> | undefined;
 		if (!stored || typeof stored !== 'object') return EMPTY;
+		const time = (value: unknown) => (typeof value === 'number' ? value : null);
 		return {
 			confirmed: typeof stored.confirmed === 'string' ? stored.confirmed : null,
-			checkedAt: typeof stored.checkedAt === 'number' ? stored.checkedAt : null
+			confirmedAt: time(stored.confirmedAt),
+			checkedAt: time(stored.checkedAt)
 		};
 	} catch (error) {
 		console.error('Failed to read the transfer credit review', error);
@@ -30,8 +31,28 @@ export async function readReview(): Promise<TransferReview> {
 
 export async function writeReview(review: TransferReview): Promise<void> {
 	try {
-		await storage()?.set({ [REVIEW_KEY]: review });
+		const area = localArea();
+		if (!area) return;
+		const { key } = await environmentKey(REVIEW_KEY);
+		await area.set({ [key]: review });
 	} catch (error) {
 		console.error('Failed to save the transfer credit review', error);
 	}
+}
+
+export const CHECK_EVERY = 24 * 60 * 60 * 1000;
+
+export function shouldCheck(
+	review: TransferReview,
+	serverConfirmedAt: string | null | undefined,
+	termStart: string | null | undefined,
+	now: number
+) {
+	const server = serverConfirmedAt ? Date.parse(serverConfirmedAt) : NaN;
+	const confirmedAt = Math.max(review.confirmedAt ?? 0, Number.isNaN(server) ? 0 : server);
+	if (confirmedAt) {
+		const start = termStart ? Date.parse(termStart) : NaN;
+		if (Number.isNaN(start) || confirmedAt >= start) return false;
+	}
+	return !review.checkedAt || now - review.checkedAt >= CHECK_EVERY;
 }

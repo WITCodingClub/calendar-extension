@@ -95,7 +95,8 @@ test('grade AJAX sign-in failures recover through Sign in and Retry without repl
 	const writes: string[] = [];
 	const state = {
 		past_terms: { completed: true, completed_at: '2026-10-06T16:00:00Z' },
-		academic_data: { completed: false, completed_at: null as string | null }
+		academic_data: { completed: false, completed_at: null as string | null },
+		transfer_credits: { completed: false, completed_at: null }
 	};
 	await context.route(`${origin}/api/user/backfills`, async (route) => {
 		if (route.request().method() !== 'GET') return route.fallback();

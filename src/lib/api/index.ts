@@ -62,6 +62,7 @@ import {
 	type SavedMeetingInput
 } from '../friends/savedMeetings';
 import { getBaseUrl, getJwtToken, readJson, request, requestJson } from './client';
+import { BACKFILL_NAMES } from '../types';
 import type { AcademicProfile, StoredAcademicProfile } from '../calendar/academicProfile';
 import type { CourseOutcomes, CourseOutcomesResult } from '../calendar/courseOutcomes';
 import {
@@ -118,19 +119,9 @@ export class API {
 		return state;
 	}
 
-	public static async completeTransferCreditReview(): Promise<void> {
-		try {
-			await requestJson('/user/backfills/transfer_credits', 'Failed to record the review', {
-				method: 'PUT'
-			});
-		} catch (error) {
-			if (!(error instanceof ApiError && error.status === 404)) throw error;
-		}
-	}
-
 	private static readBackfills(value: unknown): BackfillState {
 		if (!value || typeof value !== 'object') throw new Error('Invalid backfill state');
-		for (const name of ['past_terms', 'academic_data']) {
+		for (const name of BACKFILL_NAMES) {
 			const entry = (value as Record<string, unknown>)[name];
 			if (!entry || typeof entry !== 'object') throw new Error('Invalid backfill state');
 			const fields = entry as Record<string, unknown>;

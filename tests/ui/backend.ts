@@ -154,7 +154,8 @@ export function responseFor(
 			case '/api/user/backfills':
 				return {
 					past_terms: { completed: true, completed_at: now },
-					academic_data: { completed: true, completed_at: now }
+					academic_data: { completed: true, completed_at: now },
+					transfer_credits: { completed: false, completed_at: null }
 				};
 			case '/api/user/preferences/version':
 				return { version: 'a'.repeat(64) };

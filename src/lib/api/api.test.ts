@@ -39,7 +39,8 @@ describe('academic data endpoints', () => {
 	it('reads and completes the independent server-side backfill flags', async () => {
 		const initial = {
 			past_terms: { completed: false, completed_at: null },
-			academic_data: { completed: false, completed_at: null }
+			academic_data: { completed: false, completed_at: null },
+			transfer_credits: { completed: false, completed_at: null }
 		};
 		const done = {
 			...initial,
@@ -59,7 +60,8 @@ describe('academic data endpoints', () => {
 		fetchMock.mockResolvedValueOnce(
 			json({
 				past_terms: { completed: false, completed_at: null },
-				academic_data: { completed: false, completed_at: null }
+				academic_data: { completed: false, completed_at: null },
+				transfer_credits: { completed: false, completed_at: null }
 			})
 		);
 		await expect(API.completeBackfill('academic_data')).rejects.toThrow('not recorded');

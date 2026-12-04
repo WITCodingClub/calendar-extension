@@ -439,6 +439,10 @@ test('the transcript check opens a review, saves the confirmed credit and stays 
 		{ credits: [{ code: 'MATH 2500', title: 'AP STATISTICS', credits: 4, kind: 'ap' }] }
 	]);
 	await expect.poll(() => reviewed).toBe(1);
+	const stored = await extension.worker.evaluate(() => chrome.storage.local.get(null));
+	expect(Object.keys(stored)).toContain('transferCreditReview:staging');
+	expect(Object.keys(stored)).not.toContain('transferCreditReview');
+	expect(stored['transferCreditReview:staging']).toMatchObject({ confirmedAt: expect.any(Number) });
 	const saved = dialog.getByRole('listitem').filter({ hasText: 'From transcript' });
 	await expect(saved).toContainText('MATH 2500');
 	await dialog.getByRole('button', { name: 'Done', exact: true }).click();

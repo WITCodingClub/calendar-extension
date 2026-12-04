@@ -1,9 +1,10 @@
 import { API } from '../api';
 import type { Backfills } from '../panel/backfills';
+import type { TermResponse } from '../types';
 import { StudentPageAuthError } from '../calendar/academicProfile';
 import { fetchTranscriptCredits, signatureOf, type FoundCredit } from '../calendar/transferCredits';
 import { Source, errorText } from './source.svelte';
-import { readReview, writeReview } from './transferReview';
+import { readReview, shouldCheck, writeReview, type TransferReview } from './transferReview';
 import type { CourseSummary, TransferCredit, TransferKind } from './types';
 
 export const TRANSFER_KINDS: { value: TransferKind; label: string }[] = [
@@ -16,7 +17,6 @@ export function kindLabel(kind: TransferKind | null) {
 	return TRANSFER_KINDS.find((entry) => entry.value === kind)?.label ?? 'Credit';
 }
 
-const CHECK_EVERY = 24 * 60 * 60 * 1000;
 const byCode = (a: TransferCredit, b: TransferCredit) => a.code.localeCompare(b.code);
 const sameCodes = (a: string[], b: string[]) => [...a].sort().join('|') === [...b].sort().join('|');
 
@@ -35,13 +35,20 @@ export class TransferCredits {
 	readonly #active: () => boolean;
 	readonly #changed: () => void;
 	readonly #backfills: Backfills | undefined;
+	readonly #terms: (() => Promise<TermResponse>) | undefined;
 	#serverReviewed = false;
+	#review: TransferReview = { confirmed: null, confirmedAt: null, checkedAt: null };
 	readonly #fetch = () => API.getTransferCredits();
 
-	constructor(active: () => boolean, changed: () => void, backfills?: Backfills) {
+	constructor(
+		active: () => boolean,
+		changed: () => void,
+		context: { backfills?: Backfills; terms?: () => Promise<TermResponse> } = {}
+	) {
 		this.#active = active;
 		this.#changed = changed;
-		this.#backfills = backfills;
+		this.#backfills = context.backfills;
+		this.#terms = context.terms;
 	}
 
 	countable = $derived((this.found ?? []).filter((credit) => credit.countable));
@@ -65,15 +72,19 @@ export class TransferCredits {
 	}
 
 	async autoCheck() {
-		const [review, server] = await Promise.all([
+		const [review, server, terms] = await Promise.all([
 			readReview(),
-			this.#backfills?.load().catch(() => undefined)
+			this.#backfills?.load().catch(() => undefined),
+			this.#terms?.().catch(() => undefined)
 		]);
 		if (!this.#active()) return;
+		this.#review = review;
 		this.confirmed = review.confirmed;
-		this.#serverReviewed = server?.transfer_credits?.completed ?? false;
-		if (review.checkedAt && Date.now() - review.checkedAt < CHECK_EVERY) return;
-		await writeReview({ ...review, checkedAt: Date.now() });
+		const entry = server?.transfer_credits;
+		this.#serverReviewed = entry?.completed ?? false;
+		if (!shouldCheck(review, entry?.completed_at, terms?.current_term?.start_date, Date.now()))
+			return;
+		await this.#save({ checkedAt: Date.now() });
 		if ((await this.check()) && this.#active() && this.needsReview && this.found?.length)
 			this.show();
 	}
@@ -91,7 +102,7 @@ export class TransferCredits {
 			this.found = found;
 			if (this.confirmed === null && this.#serverReviewed) {
 				this.confirmed = signatureOf(found);
-				await writeReview({ confirmed: this.confirmed, checkedAt: Date.now() });
+				await this.#save({ confirmed: this.confirmed });
 				if (!this.#active()) return false;
 			}
 			const codes = found.filter((credit) => credit.countable).map((credit) => credit.code);
@@ -136,9 +147,9 @@ export class TransferCredits {
 			this.skipped = result.skipped;
 			this.confirmed = signatureOf(found);
 			this.#serverReviewed = true;
-			await writeReview({ confirmed: this.confirmed, checkedAt: Date.now() });
+			await this.#save({ confirmed: this.confirmed, confirmedAt: Date.now() });
 			this.#changed();
-			void API.completeTransferCreditReview().catch((error) =>
+			void API.completeBackfill('transfer_credits').catch((error) =>
 				console.error('Failed to record the transfer credit review', error)
 			);
 			return true;
@@ -148,6 +159,11 @@ export class TransferCredits {
 		} finally {
 			if (this.#active()) this.busy = null;
 		}
+	}
+
+	async #save(patch: Partial<TransferReview>) {
+		this.#review = { ...this.#review, ...patch };
+		await writeReview(this.#review);
 	}
 
 	has(code: string) {

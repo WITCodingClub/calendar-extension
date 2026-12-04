@@ -1,17 +1,10 @@
+import { environmentKey, localArea } from './storage';
 import type { PlanCourse } from './types';
 
 export const DRAFT_KEY = 'registrationDraft';
 
 export type TermDraft = { base: string | null; courses: PlanCourse[] };
 export type Drafts = Record<string, TermDraft>;
-
-function storage(): chrome.storage.StorageArea | undefined {
-	try {
-		return typeof chrome === 'undefined' ? undefined : chrome.storage?.local;
-	} catch {
-		return undefined;
-	}
-}
 
 function course(value: unknown): value is PlanCourse {
 	if (!value || typeof value !== 'object') return false;
@@ -41,9 +34,11 @@ function draft(value: unknown): value is TermDraft {
 
 export async function readDrafts(): Promise<Drafts> {
 	try {
-		const area = storage();
+		const area = localArea();
 		if (!area) return {};
-		const stored = (await area.get(DRAFT_KEY))[DRAFT_KEY];
+		const { key, env } = await environmentKey(DRAFT_KEY);
+		const values = await area.get([key, DRAFT_KEY]);
+		const stored = values[key] ?? (env === 'prod' ? values[DRAFT_KEY] : undefined);
 		if (!stored || typeof stored !== 'object') return {};
 		return Object.fromEntries(
 			Object.entries(stored as Record<string, unknown>).filter(
@@ -58,10 +53,12 @@ export async function readDrafts(): Promise<Drafts> {
 
 export async function writeDrafts(drafts: Drafts): Promise<void> {
 	try {
-		const area = storage();
+		const area = localArea();
 		if (!area) return;
-		if (Object.keys(drafts).length) await area.set({ [DRAFT_KEY]: drafts });
-		else await area.remove(DRAFT_KEY);
+		const { key, env } = await environmentKey(DRAFT_KEY);
+		if (Object.keys(drafts).length) await area.set({ [key]: drafts });
+		else await area.remove(key);
+		if (env === 'prod') await area.remove(DRAFT_KEY);
 	} catch (error) {
 		console.error('Failed to save the registration draft', error);
 	}
